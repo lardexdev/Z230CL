@@ -16,3 +16,4 @@ local.properties
 *.class
 tests/test_cases
 games/test
+tests/generated*.c
