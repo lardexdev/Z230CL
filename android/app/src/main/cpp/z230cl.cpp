@@ -73,6 +73,7 @@ struct Methods {
     jmethodID camera_preview_stop = nullptr;
     jmethodID camera_capture = nullptr;
     jmethodID camera_set_flash = nullptr;
+    jmethodID camera_set_zoom = nullptr;
     jmethodID video_record_start = nullptr;
     jmethodID video_record_stop = nullptr;
 };
@@ -250,6 +251,9 @@ int be_camera_capture(void *, const char *guest_path, int w, int h,
 }
 int be_camera_set_flash(void *, ZshFlashMode mode) {
     return call_int(g_camera, g_m.camera_set_flash, static_cast<jint>(mode));
+}
+int be_camera_set_zoom(void *, int zoom_x100) {
+    return call_int(g_camera, g_m.camera_set_zoom, zoom_x100);
 }
 
 // ------------------------------------------------------------------ video
@@ -560,6 +564,7 @@ ZshBackend make_backend() {
     be.camera_preview_stop = be_camera_preview_stop;
     be.camera_capture = be_camera_capture;
     be.camera_set_flash = be_camera_set_flash;
+    be.camera_set_zoom = be_camera_set_zoom;
     be.video_record_start = be_video_record_start;
     be.video_record_stop = be_video_record_stop;
     be.video_play = be_video_play;
@@ -656,6 +661,7 @@ Java_dev_lardex_z230cl_MainActivity_nativeInit(JNIEnv *env, jobject thiz,
     g_m.camera_capture =
             method(env, camera, "capture", "(Ljava/lang/String;III)I");
     g_m.camera_set_flash = method(env, camera, "setFlash", "(I)I");
+    g_m.camera_set_zoom = method(env, camera, "setZoom", "(I)I");
     g_m.video_record_start = method(env, camera, "startVideoRecord",
                                     "(Ljava/lang/String;IIIII)I");
     g_m.video_record_stop = method(env, camera, "stopVideoRecord", "()I");

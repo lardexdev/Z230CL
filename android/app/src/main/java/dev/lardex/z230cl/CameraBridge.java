@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.ImageFormat;
+import android.graphics.Rect;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
@@ -88,6 +89,9 @@ public final class CameraBridge {
     private int facing = FACING_BACK;
     private int fps = 15;
     private int flashMode = FLASH_OFF;
+    private int zoomX100 = 100;          // digital zoom, 100 = 1.00x
+    private Rect activeArray;            // SENSOR_INFO_ACTIVE_ARRAY_SIZE
+    private float maxZoom = 1f;          // SCALER_AVAILABLE_MAX_DIGITAL_ZOOM
     private boolean opening;
     private Runnable pendingAfterConfigure;
 
@@ -161,6 +165,11 @@ public final class CameraBridge {
             }
             if (chosenId == null) throw new CameraAccessException(
                     CameraAccessException.CAMERA_ERROR, "no camera");
+            activeArray = chosenChars.get(
+                    CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
+            Float mz = chosenChars.get(
+                    CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
+            maxZoom = mz != null && mz > 1f ? mz : 1f;
             Integer orient = chosenChars.get(
                     CameraCharacteristics.SENSOR_ORIENTATION);
             sensorOrientation = orient != null ? orient : 90;
@@ -339,6 +348,7 @@ public final class CameraBridge {
             b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE,
                     new Range<>(Math.min(fps, 15), fps));
             applyFlash(b);
+            applyZoom(b);
             s.setRepeatingRequest(b.build(), null, handler);
         } catch (CameraAccessException e) {
             Log.w(TAG, "setRepeatingRequest: " + e);
@@ -450,6 +460,7 @@ public final class CameraBridge {
             b.set(CaptureRequest.JPEG_QUALITY, (byte) captureQuality);
             b.set(CaptureRequest.JPEG_ORIENTATION, sensorOrientation);
             applyFlash(b);
+            applyZoom(b);
             s.capture(b.build(), new CameraCaptureSession.CaptureCallback() {
                 @Override public void onCaptureFailed(
                         CameraCaptureSession session, CaptureRequest request,
@@ -467,6 +478,33 @@ public final class CameraBridge {
             Log.w(TAG, "capture: " + e);
             event(EV_CAMERA_ERROR, EIO, captureGuestPath);
         }
+    }
+
+    /** Digital zoom x100 (100..800), clamped to the sensor maximum.
+     * Applies to the repeating preview/record request and stills. */
+    public synchronized int setZoom(int zoomX100) {
+        if (zoomX100 < 100 || zoomX100 > 800) return EINVAL;
+        this.zoomX100 = zoomX100;
+        if (session != null) startRepeating();
+        return OK;
+    }
+
+    public synchronized int getZoom() { return zoomX100; }
+
+    private void applyZoom(CaptureRequest.Builder b) {
+        Rect aa;
+        int z;
+        float mz;
+        synchronized (this) { aa = activeArray; z = zoomX100; mz = maxZoom; }
+        if (aa == null || z <= 100) return;
+        float zoom = Math.min(z / 100f, mz);
+        if (zoom <= 1f) return;
+        int cropW = Math.max(1, (int) (aa.width() / zoom));
+        int cropH = Math.max(1, (int) (aa.height() / zoom));
+        int left = aa.left + (aa.width() - cropW) / 2;
+        int top = aa.top + (aa.height() - cropH) / 2;
+        b.set(CaptureRequest.SCALER_CROP_REGION,
+                new Rect(left, top, left + cropW, top + cropH));
     }
 
     public synchronized int setFlash(int mode) {
