@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Differential tests: assemble ARM/Thumb snippets (clang integrated as,
 armv5te), lift to C, compile on host, run, assert regs/flags/memory."""
-import os, struct, subprocess, sys
+import os, shutil, struct, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "translator"))
 from lift import lift_program
 
@@ -130,7 +130,7 @@ def assemble(asm, thumb):
                    capture_output=True, text=True)
     if r.returncode: raise RuntimeError(asm+"\n"+r.stderr)
     subprocess.run(["ld.lld", "-Ttext=0x10000", "/tmp/z230t.o", "-o", "/tmp/z230t.elf"], check=True)
-    subprocess.run(["/usr/lib/llvm-23/bin/llvm-objcopy", "-O", "binary", "-j", ".text", "/tmp/z230t.elf", "/tmp/z230t.bin"],
+    subprocess.run([shutil.which("llvm-objcopy") or "/usr/lib/llvm-23/bin/llvm-objcopy", "-O", "binary", "-j", ".text", "/tmp/z230t.elf", "/tmp/z230t.bin"],
                    check=True)
     return open("/tmp/z230t.bin", "rb").read()
 
