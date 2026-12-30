@@ -13,9 +13,26 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld llvm
       - name: Translator differential tests
         run: python3 tests/run_tests.py
+      - name: HLE shim tests
+        run: make -C shim check
       - name: Games tests
         run: make -C games check
       - name: Apps tests
         run: python3 -m pytest apps/tests -q || python3 -m unittest discover -s apps/tests -v
       - name: Java ME tests
         run: bash java/tests/run.sh
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Build debug APK
+        working-directory: android
+        run: gradle :app:assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: z230cl-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk

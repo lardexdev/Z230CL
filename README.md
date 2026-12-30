@@ -39,12 +39,27 @@ yet identified, Bada SEED and simple XOR ruled out):
 - `apps/` — Samsung footer/FAT16/RC1/RC2/IMRC parsers, GSM 03.38 SMS PDU,
   MMS, contacts/messages/settings store, SHP menu tree, animation player.
   16/16 tests pass.
+- `shim/` — HLE shim C API (`z230_shim.h`): display/keypad/flip,
+  audio play/record/tone/volume, camera preview/capture, video
+  record/play, filesystem volumes, fake-modem telephony, event
+  queue/callbacks; validation + state + backend dispatch in
+  `z230_shim.c`. 349 host checks pass against a mock backend.
 - `android/` — Android shell: LCD, outer display, keypad, flip pause/resume,
-  DexClassLoader MIDlet launching from internal storage.
+  DexClassLoader MIDlet launching from internal storage, plus the shim's
+  Android host backend: JNI (`app/src/main/cpp`, CMake `libz230cl`) to
+  `AudioBridge` (AudioTrack/AudioRecord/MediaCodec/MediaPlayer) and
+  `CameraBridge` (Camera2 preview to 176x220 RGB565, JPEG capture to
+  `files/z230/{efs,sdcard}`, MediaRecorder video), `CAMERA`/`RECORD_AUDIO`
+  runtime permissions. Bridges compile against API-34 android.jar and dex
+  cleanly; not yet run on a device.
 
 Known limits: on-device JAR conversion needs a dexlib2-based converter
-(D8 is a JVM tool); no APK/emulator run yet; M3G not tested against
+(D8 is a JVM tool); no APK/emulator run yet (shim bridges included —
+compile/dex/host-test verified only); M3G not tested against
 third-party files; DSP/coprocessor/Jazelle instructions trap to HLE.
+The shim is ready for guest code, but the Samsung firmware is still
+encrypted, so nothing Samsung-side calls it yet; its API is the CL's
+own design, to be adapted to the real Samsung APIs after decryption.
 
 ## Roadmap
 
@@ -62,6 +77,7 @@ third-party files; DSP/coprocessor/Jazelle instructions trap to HLE.
 ```
 translator/  ARMv5TEJ -> C AOT lifter
 runtime/     guest state, dispatcher, memory, HLE hooks
+shim/        HLE shim guest C API + host tests (mock backend)
 java/        Java ME (MIDP2/CLDC1.1) runtime + DEX conversion
 games/       input, framebuffer, audio mixer, RMS, JAR scanner
 apps/        resource/filesystem/SMS/MMS parsers, stores, menu, animations

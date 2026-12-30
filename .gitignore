@@ -17,3 +17,5 @@ local.properties
 tests/test_cases
 games/test
 tests/generated*.c
+shim/test
+shim/*.o

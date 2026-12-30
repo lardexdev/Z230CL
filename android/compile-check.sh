@@ -42,6 +42,7 @@ u32 = lambda o: struct.unpack_from('<I', d, o)[0]
 print(f"shell dex: magic dex\\n{d[4:7].decode()} size={len(d)} "
       f"strings={u32(56)} types={u32(64)} methods={u32(88)} class_defs={u32(96)}")
 for needle in [b'MidletDexLoader', b'MainActivity', b'AndroidHostBridge',
+               b'AudioBridge', b'CameraBridge',
                b'Ljavax/microedition/midlet/MIDlet;', b'DexClassLoader']:
     assert needle in d, needle
     print("  contains", needle.decode())

@@ -7,6 +7,15 @@
     <!-- Display.vibrate -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Deliberately NO SEND_SMS: JSR 120 goes to the CL fake modem. -->
+    <!-- HLE shim camera/video (Camera2/MediaRecorder) and audio
+         recording (AudioRecord/MediaRecorder); requested at runtime
+         when the guest/shell first uses them. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature android:name="android.hardware.microphone"
+        android:required="false" />
 
     <application
         android:label="SGH-Z230 CL"

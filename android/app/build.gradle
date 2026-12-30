@@ -12,6 +12,25 @@ android {
         targetSdk 34
         versionCode 1
         versionName "0.1"
+        ndk {
+            // Guest AOT code is AArch64; x86_64 kept for emulator testing
+            // of the shell/shim/bridges.
+            abiFilters "arm64-v8a", "x86_64"
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags "-std=c++17"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            // libz230cl: JNI shim backend + shim/z230_shim.c (see
+            // src/main/cpp/CMakeLists.txt).
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
+        }
     }
 
     compileOptions {
@@ -28,7 +47,8 @@ android {
             java.srcDirs = ["src/main/java", "../../java/src"]
         }
     }
-    // Native libz230cl (AOT guest blocks + REX shim, src/main/cpp) is built by
-    // the native workstream and dropped in jniLibs; MainActivity loads it
-    // guarded, so the Java/MIDlet shell builds and runs without it.
+    // Native libz230cl (JNI HLE-shim backend + shim core; AOT guest blocks
+    // join it once firmware decryption lands) is built from src/main/cpp
+    // via CMake above. MainActivity loads it guarded, so the Java/MIDlet
+    // shell still runs if the .so is absent.
 }

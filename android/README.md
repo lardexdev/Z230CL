@@ -4,9 +4,11 @@
 (softkeys, D-pad/OK, call/end, clear, 0-9, *, #, volume, flip) with real
 press/release, hardware-key mapping. Filesystem extracted/used from internal
 storage: `files/z230/{factoryfs,rsrc,efs,sdcard}`.
-Native `libz230cl.so` = AOT-translated guest blocks + REX/Samsung HLE shim +
-dispatcher (native workstream; loaded guarded, the Java/MIDlet path runs
-without it).
+Native `libz230cl.so` (CMake, `app/src/main/cpp`) = JNI host backend for
+the HLE shim (`../shim/z230_shim.h` + `z230_shim.c`) today; AOT-translated
+guest blocks + dispatcher join it once firmware decryption lands. Loaded
+guarded: the Java/MIDlet path, and the camera buttons via the bridges
+directly, run without it.
 
 ## MIDlet launch path (real, wired end to end)
 
@@ -41,7 +43,19 @@ Display frames -> LCD bitmap, RMS/Connector/Media/SMS via AndroidHostBridge
   real SMS; no SEND_SMS permission).
 - `MainActivity`: suite spinner (installed suites from `efs/java` merged with
   sdcard scan, `[dex ✓]` vs `[da convertire]`), launch/stop, LCD bitmap,
-  outer-LCD clock when flip closed, system pause/resume mapping.
+  outer-LCD clock when flip closed, system pause/resume mapping, and the
+  HLE shim wiring below.
+- **HLE shim bridges** (`AudioBridge`, `CameraBridge`, JNI in
+  `app/src/main/cpp/z230cl.cpp`): guest audio (PCM streaming/tone via
+  AudioTrack, file/buffer via MediaPlayer, AMR/AAC via MediaCodec decode,
+  recording via AudioRecord→WAV or MediaRecorder→AMR/AAC), camera
+  (Camera2 preview converted to 176x220 RGB565 into the shim framebuffer
+  and LCD, JPEG capture to `files/z230/{efs,sdcard}`), video (record via
+  MediaRecorder surface; playback via MediaCodec frames + MediaPlayer
+  audio), filesystem volumes and fake-modem telephony behind
+  `shim/z230_shim.h`. `CAMERA`/`RECORD_AUDIO` are requested at runtime
+  when first used (Camera/Foto buttons drive the guest API through
+  `nativeCameraPreview`/`nativeCameraCapture`). No real calls/SMS ever.
 
 ## Honest limits
 
@@ -59,6 +73,11 @@ Display frames -> LCD bitmap, RMS/Connector/Media/SMS via AndroidHostBridge
 - Single process for now (no `:midlet` isolation yet); a MIDlet crash/OOM can
   take the shell down. Image decode still uses the host ImageIO path
   reflectively — a BitmapFactory decoder is still owed by this shell.
+- Shim bridges are compile/dex-verified only (JNI C++ syntax-checked
+  against JDK `jni.h`); no Gradle/NDK build or on-device camera/audio
+  run yet. Video playback A/V sync is approximate; camera orientation
+  assumes portrait. Samsung firmware is still encrypted, so no guest
+  code calls the shim yet — see `../shim/README.md`.
 
 ## Verify
 
