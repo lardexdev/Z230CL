@@ -1,0 +1,34 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "dev.lardex.z230cl"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "dev.lardex.z230cl"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            // Android shell + the MIDlet runtime/API layer (cl/java/src:
+            // javax.microedition.*, javax.wireless.*, dev.lardex.z230cl.java.*).
+            // The suite dex's parent classloader is this app classloader, so
+            // MIDlets resolve javax.microedition to these classes.
+            java.srcDirs = ["src/main/java", "../../java/src"]
+        }
+    }
+    // Native libz230cl (AOT guest blocks + REX shim, src/main/cpp) is built by
+    // the native workstream and dropped in jniLibs; MainActivity loads it
+    // guarded, so the Java/MIDlet shell builds and runs without it.
+}
